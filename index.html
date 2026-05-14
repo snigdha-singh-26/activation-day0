@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ebury — Activation Day 0</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#09090b;color:#fafafa;padding:16px 24px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+.header{margin-bottom:10px;flex-shrink:0}
+.header h1{font-size:22px;font-weight:700;letter-spacing:-0.5px;margin-bottom:4px}
+.header .subtitle{font-size:12px;color:#52525b}
+.north-star{background:linear-gradient(135deg,#1e1b4b,#0f0a2e);border:1px solid #312e81;border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.north-star .badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#818cf8;margin-bottom:4px}
+.north-star .text{font-size:12px;color:#e4e4e7;line-height:1.4}
+.main{display:flex;flex:1;min-height:0;gap:16px}
+.chart-container{position:relative;flex:1;min-width:0;border-radius:16px;background:#0a0a0f;border:1px solid #1c1c22;padding:20px;display:flex;flex-direction:column}
+canvas{display:block;width:100%;flex:1;min-height:0}
+.legend{display:flex;gap:20px;margin-top:14px;padding:10px 0 4px;justify-content:center;border-top:1px solid #1c1c22}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:#71717a;font-weight:500}
+.legend-swatch{width:8px;height:8px;border-radius:50%}
+.metrics-panel{width:320px;flex-shrink:0;border-radius:16px;background:#0a0a0f;border:1px solid #1c1c22;padding:20px 18px;display:flex;flex-direction:column;overflow-y:auto}
+.metrics-panel h2{font-size:13px;font-weight:600;color:#71717a;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px}
+.primary-bar{background:#111113;border:1px solid #1c1c22;border-radius:10px;padding:12px 16px;margin-bottom:18px}
+.primary-label{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:#fb923c;margin-bottom:8px}
+.primary-metric{font-size:12px;color:#a1a1aa;line-height:1.7}
+.metrics-flow-title{font-size:16px;font-weight:600;color:#fafafa;margin-bottom:4px}
+.metrics-flow-path{font-size:11px;color:#52525b;margin-bottom:20px;line-height:1.5}
+.metrics-section{margin-bottom:18px}
+.metrics-section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #1c1c22}
+.metrics-section-label.secondary{color:#34d399}
+.metrics-section-label.tertiary{color:#c084fc}
+.metric-row{padding:8px 0;border-bottom:1px solid #0f0f14}
+.metric-row:last-child{border-bottom:none}
+.metric-name{font-size:13px;color:#e4e4e7;font-weight:400;line-height:1.4}
+.metric-denom{font-size:11px;color:#52525b;margin-top:2px}
+.metrics-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center}
+.metrics-empty-icon{font-size:32px;margin-bottom:12px;opacity:0.3}
+.metrics-empty-text{font-size:13px;color:#3f3f46;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Activation Day 0</h1>
+  <p class="subtitle">User flow from entry to activation across Get Started & Overview paths</p>
+</div>
+<div class="main">
+  <div class="chart-container">
+    <canvas id="c"></canvas>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="metrics-panel">
+    <h2>Activation Metrics</h2>
+    <div class="north-star">
+      <div class="badge">North Star</div>
+      <div class="text">% of clients who complete a first value-generating action within 7 days of login</div>
+    </div>
+    <div class="primary-bar">
+      <div class="primary-label">Primary — drivers of the North Star</div>
+      <div class="primary-metric">Action rate within X days</div>
+      <div class="primary-metric">TTV: avg. days to first value action</div>
+      <div class="primary-metric">In Progress → Activated conversion</div>
+    </div>
+    <div class="primary-bar" style="border-color:#27272a">
+      <div class="primary-label" style="color:#34d399">Secondary — cross-flow</div>
+      <div class="primary-metric">Avg. domains activated per client</div>
+      <div class="primary-metric">Stickiness: repeat action rate within target days</div>
+    </div>
+    <div id="metricsContent">
+      <div class="metrics-empty">
+        <div class="metrics-empty-icon">◈</div>
+        <div class="metrics-empty-text">Click on a flow in the diagram<br>to see its secondary &amp; tertiary metrics</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+const rect = canvas.getBoundingClientRect();
+canvas.width = rect.width * dpr;
+canvas.height = rect.height * dpr;
+ctx.scale(dpr, dpr);
+const W = rect.width, H = rect.height;
+const PAD = { top: 50, bottom: 30, left: 50, right: 170 };
+
+const COLORS = {
+  Entry: '#818cf8',
+  Action: '#34d399',
+  'In Progress': '#c084fc',
+  Intermediary: '#2dd4bf',
+  Completed: '#4ade80',
+  Activated: '#fb923c'
+};
+
+const COLS = ['Entry','Action','In Progress','Intermediary','Completed','Activated'];
+const colW = (W - PAD.left - PAD.right) / (COLS.length - 1);
+function colX(i) { return PAD.left + i * colW; }
+
+const stages = {
+  Entry: [
+    {id:'start',label:'Home — Get Started',val:1000},
+    {id:'overview',label:'Home — Overview',val:1000},
+  ],
+  Action: [
+    {id:'get_paid',label:'Get Paid (Receive Money)',val:250},
+    {id:'virtual_acct',label:'Request Virtual Account',val:150},
+    {id:'send_funds',label:'Send Funds (Convert & Pay)',val:280},
+    {id:'card',label:'Request a Card',val:100},
+    {id:'approvals',label:'Approval Workflows',val:80},
+    {id:'erp',label:'Connect ERP',val:60},
+    {id:'hedge',label:'Hedge',val:30},
+    {id:'acct_ov',label:'Account',val:150},
+    {id:'trade_ov',label:'Trade',val:280},
+    {id:'cards_ov',label:'Cards',val:100},
+    {id:'erp_ov',label:'Connect ERP',val:60},
+    {id:'hedge_ov',label:'Hedge',val:30},
+  ],
+  'In Progress': [
+    {id:'downloads',label:'Clicks on a Currency',val:200},
+    {id:'acct_req',label:'Account Requested',val:260},
+    {id:'payment_created',label:'Payment Created (Spot/Indep.)',val:220},
+    {id:'card_req',label:'Card Requested',val:160},
+    {id:'trade_page',label:'Trade Page',val:280},
+    {id:'hedge_page',label:'Hedge Page (Callback/Demo/Booked)',val:30},
+  ],
+  Intermediary: [
+    {id:'3rd_party',label:'3rd Party Transfers Funds',val:150},
+    {id:'ops_rfi',label:'Ops Verification / RFI',val:220},
+    {id:'funded',label:'Account Funded / Approvals',val:220},
+    {id:'card_assign',label:'Card Assigned',val:130},
+  ],
+  Completed: [
+    {id:'va_assigned',label:'Virtual Account Assigned',val:190},
+    {id:'approval_set',label:'Approval Process Set Up',val:55},
+    {id:'erp_conn',label:'ERP Connected',val:70},
+  ],
+  Activated: [
+    {id:'funds_credited',label:'Incoming Funds Credited',val:310},
+    {id:'payment_exec',label:'Payment is Executed',val:280},
+    {id:'card_cvv',label:'Card Topped Up',val:110},
+    {id:'pay_approved',label:'Payment Approved & Sent',val:55},
+    {id:'txn_synced',label:'Transactions Synced',val:70},
+  ]
+};
+
+const linkDefs = [
+  ['start','get_paid',250],['start','virtual_acct',150],['start','send_funds',280],
+  ['start','card',100],['start','approvals',80],['start','erp',60],['start','hedge',30],
+  ['overview','acct_ov',150],['overview','trade_ov',280],['overview','cards_ov',100],['overview','erp_ov',60],['overview','hedge_ov',30],
+  ['get_paid','downloads',200],
+  ['virtual_acct','acct_req',130],
+  ['send_funds','payment_created',220],
+  ['card','card_req',80],
+  ['acct_ov','acct_req',130],
+  ['trade_ov','trade_page',280],
+  ['cards_ov','card_req',80],
+  ['approvals','approval_set',55],
+  ['erp','erp_conn',35],
+  ['erp_ov','erp_conn',35],
+  ['hedge','hedge_page',30],
+  ['hedge_ov','hedge_page',30],
+  ['downloads','3rd_party',150],
+  ['acct_req','ops_rfi',220],
+  ['payment_created','funded',220],
+  ['card_req','card_assign',130],
+  ['ops_rfi','va_assigned',190],
+  ['3rd_party','funds_credited',120],
+  ['funded','payment_exec',280],
+  ['card_assign','card_cvv',110],
+  ['va_assigned','funds_credited',190],
+  ['approval_set','pay_approved',55],
+  ['erp_conn','txn_synced',70],
+];
+
+// Compute throughput
+const linksByTarget = {}, linksBySource = {};
+linkDefs.forEach(([s,t,v]) => {
+  linksByTarget[t] = (linksByTarget[t]||0) + v;
+  linksBySource[s] = (linksBySource[s]||0) + v;
+});
+
+// Position nodes — use fixed y positions to prevent overlap/intersection
+// We manually order and space them so related flows align and unrelated flows don't cross
+const nodeMap = {};
+const allNodes = [];
+
+// Manual y-positions for clean routing (each value = top of node)
+// Heights are proportional to throughput but capped
+const HSCALE = 0.22;
+const MIN_H = 6;
+
+function throughput(id) {
+  const inV = linksByTarget[id] || 0;
+  const outV = linksBySource[id] || 0;
+  return Math.max(inV, outV);
+}
+
+function nodeH(id, fallbackVal) {
+  const tp = throughput(id) || fallbackVal;
+  return Math.max(MIN_H, tp * HSCALE);
+}
+
+// Layout: manually assign y-order per column to minimize crossings
+// Flows:
+//   get_paid -> downloads -> 3rd_party -> funds_credited
+//   virtual_acct/acct_ov -> acct_req -> ops_rfi -> va_assigned -> funds_credited
+//   send_funds/trade_ov -> payment_created -> funded -> payment_exec
+//   card/cards_ov -> card_req -> card_assign -> card_cvv
+//   approvals -> approval_set -> pay_approved
+//   erp/erp_ov -> erp_conn -> txn_synced
+
+const yLayouts = {
+  Entry: ['start','overview'],
+  Action: ['get_paid','virtual_acct','send_funds','card','approvals','erp','hedge','acct_ov','trade_ov','cards_ov','erp_ov','hedge_ov'],
+  'In Progress': ['downloads','acct_req','payment_created','card_req','trade_page','hedge_page'],
+  Intermediary: ['3rd_party','ops_rfi','funded','card_assign'],
+  Completed: ['va_assigned','approval_set','erp_conn'],
+  Activated: ['funds_credited','payment_exec','card_cvv','pay_approved','txn_synced'],
+};
+
+COLS.forEach((col, ci) => {
+  const ids = yLayouts[col];
+  const gap = 10;
+  // Compute total height
+  let totalH = 0;
+  ids.forEach(id => {
+    const n = stages[col].find(x => x.id === id);
+    totalH += nodeH(id, n.val);
+  });
+  totalH += (ids.length - 1) * gap;
+
+  // Center vertically
+  let y = Math.max(PAD.top, PAD.top + (H - PAD.top - PAD.bottom - totalH) / 2);
+
+  ids.forEach(id => {
+    const n = stages[col].find(x => x.id === id);
+    const h = nodeH(id, n.val);
+    n.x = colX(ci);
+    n.y = y;
+    n.h = h;
+    n.w = 12;
+    n.col = col;
+    n.throughput = throughput(id) || n.val;
+    nodeMap[id] = n;
+    allNodes.push(n);
+    y += h + gap;
+  });
+});
+
+// Adjacency
+const forwardAdj = {};
+linkDefs.forEach(([s,t]) => {
+  if (!forwardAdj[s]) forwardAdj[s] = [];
+  forwardAdj[s].push(t);
+});
+
+function getFlowNodes(startId) {
+  const visited = new Set();
+  const queue = [startId];
+  while (queue.length) {
+    const id = queue.shift();
+    if (visited.has(id)) continue;
+    visited.add(id);
+    if (forwardAdj[id]) forwardAdj[id].forEach(t => queue.push(t));
+  }
+  return visited;
+}
+
+// Compute link geometry
+function computeLinkPositions() {
+  const srcOff = {}, tgtOff = {};
+  Object.keys(nodeMap).forEach(id => { srcOff[id]=0; tgtOff[id]=0; });
+  const computed = [];
+  linkDefs.forEach(([src,tgt,val]) => {
+    const s = nodeMap[src], t = nodeMap[tgt];
+    const bS = val * (s.h / s.throughput);
+    const bT = val * (t.h / t.throughput);
+    const sy = s.y + srcOff[src] + bS/2;
+    const ty = t.y + tgtOff[tgt] + bT/2;
+    srcOff[src] += bS;
+    tgtOff[tgt] += bT;
+    computed.push({ src, tgt, val, sy, ty, bS, bT, sCol: s.col });
+  });
+  return computed;
+}
+
+const linkPositions = computeLinkPositions();
+
+let highlightedNodes = null;
+let lockedNodes = null;
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Links
+  linkPositions.forEach(lk => {
+    const s = nodeMap[lk.src], t = nodeMap[lk.tgt];
+    const x0 = s.x + s.w, x1 = t.x;
+    const cp = (x1 - x0) * 0.45;
+    const inFlow = highlightedNodes && highlightedNodes.has(lk.src) && highlightedNodes.has(lk.tgt);
+
+    const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+    grad.addColorStop(0, COLORS[s.col]);
+    grad.addColorStop(1, COLORS[t.col]);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, lk.sy);
+    ctx.bezierCurveTo(x0 + cp, lk.sy, x1 - cp, lk.ty, x1, lk.ty);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(1.5, Math.min(lk.bS, lk.bT));
+    if (highlightedNodes) {
+      ctx.globalAlpha = inFlow ? 0.75 : 0.04;
+    } else {
+      ctx.globalAlpha = 0.25;
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+
+  // Nodes
+  COLS.forEach(col => {
+    stages[col].forEach(n => {
+      const inFlow = !highlightedNodes || highlightedNodes.has(n.id);
+      const alpha = highlightedNodes ? (inFlow ? 1 : 0.12) : 1;
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = COLORS[col];
+      ctx.shadowColor = COLORS[col];
+      ctx.shadowBlur = inFlow && highlightedNodes ? 8 : 0;
+      ctx.beginPath();
+      ctx.roundRect(n.x, n.y, n.w, n.h, 4);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = highlightedNodes && inFlow ? '#ffffff' : '#e4e4e7';
+      ctx.font = '500 11.5px Inter,-apple-system,sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(n.label, n.x + n.w + 8, n.y + n.h/2 + 3.5);
+      ctx.globalAlpha = 1;
+    });
+  });
+
+  // Column headers
+  COLS.forEach((col, ci) => {
+    const x = colX(ci);
+    ctx.fillStyle = COLORS[col];
+    ctx.globalAlpha = 0.85;
+    ctx.font = '600 11.5px Inter,-apple-system,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(col.toUpperCase(), x, PAD.top - 20);
+    ctx.globalAlpha = 1;
+  });
+}
+
+draw();
+
+// Interaction — detect hit on node bar, label, or any link connected to a node
+function getLinkAt(mx, my) {
+  for (const lk of linkPositions) {
+    const s = nodeMap[lk.src], t = nodeMap[lk.tgt];
+    const x0 = s.x + s.w, x1 = t.x;
+    if (mx < x0 || mx > x1) continue;
+    const frac = (mx - x0) / (x1 - x0);
+    const interpY = (1-frac)*(1-frac)*(1-frac)*lk.sy + 3*(1-frac)*(1-frac)*frac*lk.sy + 3*(1-frac)*frac*frac*lk.ty + frac*frac*frac*lk.ty;
+    const halfW = Math.max(4, Math.min(lk.bS, lk.bT) / 2);
+    if (my >= interpY - halfW && my <= interpY + halfW) {
+      return lk;
+    }
+  }
+  return null;
+}
+
+function getNodeAt(mx, my) {
+  for (const n of allNodes) {
+    if (mx >= n.x && mx <= n.x + n.w + 160 && my >= n.y && my <= n.y + n.h) {
+      return n;
+    }
+  }
+  return null;
+}
+
+function getHitNode(mx, my) {
+  const node = getNodeAt(mx, my);
+  if (node) return node;
+  const link = getLinkAt(mx, my);
+  if (link) return nodeMap[link.src];
+  return null;
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  if (lockedNodes) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = W / rect.width, sy = H / rect.height;
+  const mx = (e.clientX - rect.left) * sx, my = (e.clientY - rect.top) * sy;
+  const node = getHitNode(mx, my);
+  if (node) {
+    highlightedNodes = getFlowNodes(node.id);
+    canvas.style.cursor = 'pointer';
+  } else {
+    highlightedNodes = null;
+    canvas.style.cursor = 'default';
+  }
+  draw();
+});
+
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = W / rect.width, sy = H / rect.height;
+  const mx = (e.clientX - rect.left) * sx, my = (e.clientY - rect.top) * sy;
+  const node = getHitNode(mx, my);
+  if (node) {
+    lockedNodes = getFlowNodes(node.id);
+    highlightedNodes = lockedNodes;
+    window.__lockedNodeId = node.id;
+  } else {
+    lockedNodes = null;
+    highlightedNodes = null;
+    window.__lockedNodeId = null;
+  }
+  draw();
+});
+
+canvas.addEventListener('mouseleave', () => {
+  if (!lockedNodes) { highlightedNodes = null; draw(); }
+});
+
+// Legend
+const legendEl = document.getElementById('legend');
+if (legendEl) {
+  Object.entries(COLORS).forEach(([stage, color]) => {
+    legendEl.innerHTML += '<div class="legend-item"><div class="legend-swatch" style="background:'+color+'"></div>'+stage+'</div>';
+  });
+}
+})();
+
+</script>
+<script>
+var FLOW_METRICS={"get_paid": {"title": "Get Paid", "path": "Get Paid \u2192 Clicks on a Currency \u2192 3rd Party Transfers \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Clicked on currency but never received funds", "denom": "Clicked on a currency"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "virtual_acct": {"title": "Virtual Account", "path": "Request VA \u2192 Account Requested \u2192 Ops/RFI \u2192 VA Assigned \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a virtual account", "denom": "Clicked Request Virtual Account"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "send_funds": {"title": "Send Funds", "path": "Send Funds \u2192 Payment Created \u2192 Account Funded \u2192 Payment Executed", "secondary": [{"name": "Clients that executed spot/independent payments", "denom": "Funnel entrants"}], "tertiary": [{"name": "Created a payment (spot/indep.)", "denom": "Clicked Send Funds"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "card": {"title": "Cards", "path": "Request a Card \u2192 Card Requested \u2192 Card Assigned \u2192 Card Topped Up", "secondary": [{"name": "Clients that topped up a card", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a card", "denom": "Clicked Request a Card"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "approvals": {"title": "Approvals", "path": "Approval Workflows \u2192 Approval Process Set Up \u2192 Payment Approved & Sent", "secondary": [{"name": "Clients that set up approval workflow", "denom": "Funnel entrants"}], "tertiary": []}, "erp": {"title": "ERP", "path": "Connect ERP \u2192 ERP Connected \u2192 Transactions Synced", "secondary": [{"name": "Clients that synced transactions to ERP", "denom": "Funnel entrants"}], "tertiary": [{"name": "Connected to ERP", "denom": "Clicked Connect ERP"}]}, "hedge": {"title": "Hedge", "path": "Hedge \u2192 Hedge Page (Callback / Demo / Booked)", "secondary": [{"name": "Clients that requested a hedge callback", "denom": "Funnel entrants"}], "tertiary": []}};
+var NODE_TO_FLOW={"get_paid": "get_paid", "downloads": "get_paid", "3rd_party": "get_paid", "virtual_acct": "virtual_acct", "acct_req": "virtual_acct", "ops_rfi": "virtual_acct", "va_assigned": "virtual_acct", "send_funds": "send_funds", "trade_ov": "send_funds", "payment_created": "send_funds", "funded": "send_funds", "payment_exec": "send_funds", "card": "card", "cards_ov": "card", "card_req": "card", "card_assign": "card", "card_cvv": "card", "approvals": "approvals", "approval_set": "approvals", "pay_approved": "approvals", "erp": "erp", "erp_ov": "erp", "erp_conn": "erp", "txn_synced": "erp", "hedge": "hedge", "hedge_ov": "hedge", "hedge_page": "hedge", "acct_ov": "virtual_acct", "trade_page": "send_funds", "funds_credited": "get_paid"};
+
+function renderMetrics(flowId){
+  var content=document.getElementById('metricsContent');
+  if(!flowId||!FLOW_METRICS[flowId]){
+    content.innerHTML='<div class="metrics-empty"><div class="metrics-empty-icon">◈</div><div class="metrics-empty-text">Click on a flow in the diagram<br>to see its secondary &amp; tertiary metrics</div></div>';
+    return;
+  }
+  var flow=FLOW_METRICS[flowId];
+  var html='<div class="metrics-flow-title">'+flow.title+' Flow</div>';
+  html+='<div class="metrics-flow-path">'+flow.path+'</div>';
+  if(flow.secondary.length){
+    html+='<div class="metrics-section"><div class="metrics-section-label secondary">Secondary — per domain activation</div>';
+    flow.secondary.forEach(function(m){html+='<div class="metric-row"><div class="metric-name">'+m.name+'</div><div class="metric-denom">Count and % of '+m.denom+'</div></div>';});
+    html+='</div>';
+  }
+  if(flow.tertiary.length){
+    html+='<div class="metrics-section"><div class="metrics-section-label tertiary">Tertiary — diagnostic / funnel</div>';
+    flow.tertiary.forEach(function(m){html+='<div class="metric-row"><div class="metric-name">'+m.name+'</div><div class="metric-denom">Count and % of '+m.denom+'</div></div>';});
+    html+='</div>';
+  }
+  content.innerHTML=html;
+}
+document.getElementById('c').addEventListener('click',function(){
+  setTimeout(function(){
+    if(window.__lockedNodeId){renderMetrics(NODE_TO_FLOW[window.__lockedNodeId]);}
+    else{renderMetrics(null);}
+  },10);
+});
+
+</script>
+</body>
+</html>
