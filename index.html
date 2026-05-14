@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ebury — Activation Day 0</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Activation Day 0</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#09090b;color:#fafafa;padding:16px 24px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
@@ -11,9 +14,10 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:#0
 .header{margin-bottom:10px;flex-shrink:0}
 .header h1{font-size:22px;font-weight:700;letter-spacing:-0.5px;margin-bottom:4px}
 .header .subtitle{font-size:12px;color:#52525b}
-.north-star{background:linear-gradient(135deg,#1e1b4b,#0f0a2e);border:1px solid #312e81;border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.north-star{background:#111113;border:1px solid #1c1c22;border-radius:10px;padding:12px 16px;margin-bottom:16px}
 .north-star .badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#818cf8;margin-bottom:4px}
-.north-star .text{font-size:12px;color:#e4e4e7;line-height:1.4}
+.north-star .text{font-size:12px;color:#e4e4e7;line-height:1.4;padding-left:12px;position:relative}
+.north-star .text::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#52525b}
 .main{display:flex;flex:1;min-height:0;gap:16px}
 .chart-container{position:relative;flex:1;min-width:0;border-radius:16px;background:#0a0a0f;border:1px solid #1c1c22;padding:20px;display:flex;flex-direction:column}
 canvas{display:block;width:100%;flex:1;min-height:0}
@@ -24,7 +28,8 @@ canvas{display:block;width:100%;flex:1;min-height:0}
 .metrics-panel h2{font-size:13px;font-weight:600;color:#71717a;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px}
 .primary-bar{background:#111113;border:1px solid #1c1c22;border-radius:10px;padding:12px 16px;margin-bottom:18px}
 .primary-label{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:#fb923c;margin-bottom:8px}
-.primary-metric{font-size:12px;color:#a1a1aa;line-height:1.7}
+.primary-metric{font-size:12px;color:#a1a1aa;line-height:1.7;padding-left:12px;position:relative}
+.primary-metric::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:#52525b}
 .metrics-flow-title{font-size:16px;font-weight:600;color:#fafafa;margin-bottom:4px}
 .metrics-flow-path{font-size:11px;color:#52525b;margin-bottom:20px;line-height:1.5}
 .metrics-section{margin-bottom:18px}
@@ -33,7 +38,8 @@ canvas{display:block;width:100%;flex:1;min-height:0}
 .metrics-section-label.tertiary{color:#c084fc}
 .metric-row{padding:8px 0;border-bottom:1px solid #0f0f14}
 .metric-row:last-child{border-bottom:none}
-.metric-name{font-size:13px;color:#e4e4e7;font-weight:400;line-height:1.4}
+.metric-name{font-size:13px;color:#e4e4e7;font-weight:400;line-height:1.4;padding-left:12px;position:relative}
+.metric-name::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#52525b}
 .metric-denom{font-size:11px;color:#52525b;margin-top:2px}
 .metrics-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center}
 .metrics-empty-icon{font-size:32px;margin-bottom:12px;opacity:0.3}
@@ -439,7 +445,7 @@ if (legendEl) {
 
 </script>
 <script>
-var FLOW_METRICS={"get_paid": {"title": "Get Paid", "path": "Get Paid \u2192 Clicks on a Currency \u2192 3rd Party Transfers \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Clicked on currency but never received funds", "denom": "Clicked on a currency"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "virtual_acct": {"title": "Virtual Account", "path": "Request VA \u2192 Account Requested \u2192 Ops/RFI \u2192 VA Assigned \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a virtual account", "denom": "Clicked Request Virtual Account"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "send_funds": {"title": "Send Funds", "path": "Send Funds \u2192 Payment Created \u2192 Account Funded \u2192 Payment Executed", "secondary": [{"name": "Clients that executed spot/independent payments", "denom": "Funnel entrants"}], "tertiary": [{"name": "Created a payment (spot/indep.)", "denom": "Clicked Send Funds"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "card": {"title": "Cards", "path": "Request a Card \u2192 Card Requested \u2192 Card Assigned \u2192 Card Topped Up", "secondary": [{"name": "Clients that topped up a card", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a card", "denom": "Clicked Request a Card"}, {"name": "Avg. time in Intermediary state", "denom": "Clients in Intermediary"}]}, "approvals": {"title": "Approvals", "path": "Approval Workflows \u2192 Approval Process Set Up \u2192 Payment Approved & Sent", "secondary": [{"name": "Clients that set up approval workflow", "denom": "Funnel entrants"}], "tertiary": []}, "erp": {"title": "ERP", "path": "Connect ERP \u2192 ERP Connected \u2192 Transactions Synced", "secondary": [{"name": "Clients that synced transactions to ERP", "denom": "Funnel entrants"}], "tertiary": [{"name": "Connected to ERP", "denom": "Clicked Connect ERP"}]}, "hedge": {"title": "Hedge", "path": "Hedge \u2192 Hedge Page (Callback / Demo / Booked)", "secondary": [{"name": "Clients that requested a hedge callback", "denom": "Funnel entrants"}], "tertiary": []}};
+var FLOW_METRICS={"get_paid": {"title": "Get Paid", "path": "Get Paid \u2192 Clicks on a Currency \u2192 3rd Party Transfers \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Clicked on currency but never received funds", "denom": "Clicked on a currency"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "virtual_acct": {"title": "Virtual Account", "path": "Request VA \u2192 Account Requested \u2192 Ops/RFI \u2192 VA Assigned \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a virtual account", "denom": "Clicked Request Virtual Account"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "send_funds": {"title": "Send Funds", "path": "Send Funds \u2192 Payment Created \u2192 Account Funded \u2192 Payment Executed", "secondary": [{"name": "Clients that executed spot/independent payments", "denom": "Funnel entrants"}], "tertiary": [{"name": "Created a payment (spot/indep.)", "denom": "Clicked Send Funds"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "card": {"title": "Cards", "path": "Request a Card \u2192 Card Requested \u2192 Card Assigned \u2192 Card Topped Up", "secondary": [{"name": "Clients that topped up a card", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a card", "denom": "Clicked Request a Card"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "approvals": {"title": "Approvals", "path": "Approval Workflows \u2192 Approval Process Set Up \u2192 Payment Approved & Sent", "secondary": [{"name": "Clients that set up approval workflow", "denom": "Funnel entrants"}], "tertiary": []}, "erp": {"title": "ERP", "path": "Connect ERP \u2192 ERP Connected \u2192 Transactions Synced", "secondary": [{"name": "Clients that synced transactions to ERP", "denom": "Funnel entrants"}], "tertiary": [{"name": "Connected to ERP", "denom": "Clicked Connect ERP"}]}, "hedge": {"title": "Hedge", "path": "Hedge \u2192 Hedge Page (Callback / Demo / Booked)", "secondary": [{"name": "Clients that requested a hedge callback", "denom": "Funnel entrants"}], "tertiary": []}};
 var NODE_TO_FLOW={"get_paid": "get_paid", "downloads": "get_paid", "3rd_party": "get_paid", "virtual_acct": "virtual_acct", "acct_req": "virtual_acct", "ops_rfi": "virtual_acct", "va_assigned": "virtual_acct", "send_funds": "send_funds", "trade_ov": "send_funds", "payment_created": "send_funds", "funded": "send_funds", "payment_exec": "send_funds", "card": "card", "cards_ov": "card", "card_req": "card", "card_assign": "card", "card_cvv": "card", "approvals": "approvals", "approval_set": "approvals", "pay_approved": "approvals", "erp": "erp", "erp_ov": "erp", "erp_conn": "erp", "txn_synced": "erp", "hedge": "hedge", "hedge_ov": "hedge", "hedge_page": "hedge", "acct_ov": "virtual_acct", "trade_page": "send_funds", "funds_credited": "get_paid"};
 
 function renderMetrics(flowId){
@@ -458,7 +464,7 @@ function renderMetrics(flowId){
   }
   if(flow.tertiary.length){
     html+='<div class="metrics-section"><div class="metrics-section-label tertiary">Tertiary — diagnostic / funnel</div>';
-    flow.tertiary.forEach(function(m){html+='<div class="metric-row"><div class="metric-name">'+m.name+'</div><div class="metric-denom">Count and % of '+m.denom+'</div></div>';});
+    flow.tertiary.forEach(function(m){html+='<div class="metric-row"><div class="metric-name">'+m.name+'</div>'+(m.denom?'<div class="metric-denom">Count and % of '+m.denom+'</div>':'')+'</div>';});
     html+='</div>';
   }
   content.innerHTML=html;
