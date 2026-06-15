@@ -112,25 +112,23 @@ const stages = {
     {id:'overview',label:'Home — Overview',val:1000},
   ],
   Action: [
-    {id:'get_paid',label:'Get Paid (Receive Money)',val:250},
-    {id:'virtual_acct',label:'Request Virtual Account',val:150},
+    {id:'get_paid',label:'Receive Money',val:250},
+    {id:'convert_money',label:'Convert Money',val:150},
     {id:'send_funds',label:'Send Funds (Convert & Pay)',val:280},
     {id:'card',label:'Request a Card',val:100},
     {id:'approvals',label:'Approval Workflows',val:80},
     {id:'erp',label:'Connect ERP',val:60},
     {id:'hedge',label:'Hedge',val:30},
     {id:'acct_ov',label:'Account',val:150},
-    {id:'trade_ov',label:'Trade',val:280},
+    {id:'payments_ov',label:'Payments',val:280},
     {id:'cards_ov',label:'Cards',val:100},
     {id:'erp_ov',label:'Connect ERP',val:60},
     {id:'hedge_ov',label:'Hedge',val:30},
   ],
   'In Progress': [
     {id:'downloads',label:'Clicks on a Currency',val:200},
-    {id:'acct_req',label:'Account Requested',val:260},
     {id:'payment_created',label:'Payment Created (Spot/Indep.)',val:220},
     {id:'card_req',label:'Card Requested',val:160},
-    {id:'trade_page',label:'Trade Page',val:280},
     {id:'hedge_page',label:'Hedge Page (Callback/Demo/Booked)',val:30},
   ],
   Intermediary: [
@@ -145,7 +143,8 @@ const stages = {
     {id:'erp_conn',label:'ERP Connected',val:70},
   ],
   Activated: [
-    {id:'funds_credited',label:'Incoming Funds Credited',val:310},
+    {id:'funds_credited',label:'Funds Received into Account',val:310},
+    {id:'trade_booked',label:'Trade Booked',val:150},
     {id:'payment_exec',label:'Payment is Executed',val:280},
     {id:'card_cvv',label:'Card Topped Up',val:110},
     {id:'pay_approved',label:'Payment Approved & Sent',val:55},
@@ -154,15 +153,15 @@ const stages = {
 };
 
 const linkDefs = [
-  ['start','get_paid',250],['start','virtual_acct',150],['start','send_funds',280],
+  ['start','get_paid',250],['start','convert_money',150],['start','send_funds',280],
   ['start','card',100],['start','approvals',80],['start','erp',60],['start','hedge',30],
-  ['overview','acct_ov',150],['overview','trade_ov',280],['overview','cards_ov',100],['overview','erp_ov',60],['overview','hedge_ov',30],
+  ['overview','acct_ov',150],['overview','payments_ov',280],['overview','cards_ov',100],['overview','erp_ov',60],['overview','hedge_ov',30],
   ['get_paid','downloads',200],
-  ['virtual_acct','acct_req',130],
+  ['convert_money','trade_booked',150],
   ['send_funds','payment_created',220],
   ['card','card_req',80],
-  ['acct_ov','acct_req',130],
-  ['trade_ov','trade_page',280],
+  ['acct_ov','va_assigned',130],
+  ['payments_ov','payment_created',280],
   ['cards_ov','card_req',80],
   ['approvals','approval_set',55],
   ['erp','erp_conn',35],
@@ -170,7 +169,6 @@ const linkDefs = [
   ['hedge','hedge_page',30],
   ['hedge_ov','hedge_page',30],
   ['downloads','3rd_party',150],
-  ['acct_req','ops_rfi',220],
   ['payment_created','funded',220],
   ['card_req','card_assign',130],
   ['ops_rfi','va_assigned',190],
@@ -221,11 +219,11 @@ function nodeH(id, fallbackVal) {
 
 const yLayouts = {
   Entry: ['start','overview'],
-  Action: ['get_paid','virtual_acct','send_funds','card','approvals','erp','hedge','acct_ov','trade_ov','cards_ov','erp_ov','hedge_ov'],
-  'In Progress': ['downloads','acct_req','payment_created','card_req','trade_page','hedge_page'],
+  Action: ['get_paid','convert_money','send_funds','card','approvals','erp','hedge','acct_ov','payments_ov','cards_ov','erp_ov','hedge_ov'],
+  'In Progress': ['downloads','payment_created','card_req','hedge_page'],
   Intermediary: ['3rd_party','ops_rfi','funded','card_assign'],
   Completed: ['va_assigned','approval_set','erp_conn'],
-  Activated: ['funds_credited','payment_exec','card_cvv','pay_approved','txn_synced'],
+  Activated: ['funds_credited','trade_booked','payment_exec','card_cvv','pay_approved','txn_synced'],
 };
 
 COLS.forEach((col, ci) => {
@@ -445,8 +443,8 @@ if (legendEl) {
 
 </script>
 <script>
-var FLOW_METRICS={"get_paid": {"title": "Get Paid", "path": "Get Paid \u2192 Clicks on a Currency \u2192 3rd Party Transfers \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Clicked on currency but never received funds", "denom": "Clicked on a currency"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "virtual_acct": {"title": "Virtual Account", "path": "Request VA \u2192 Account Requested \u2192 Ops/RFI \u2192 VA Assigned \u2192 Funds Credited", "secondary": [{"name": "Clients that received 3rd party funds", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a virtual account", "denom": "Clicked Request Virtual Account"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "send_funds": {"title": "Send Funds", "path": "Send Funds \u2192 Payment Created \u2192 Account Funded \u2192 Payment Executed", "secondary": [{"name": "Clients that executed spot/independent payments", "denom": "Funnel entrants"}], "tertiary": [{"name": "Created a payment (spot/indep.)", "denom": "Clicked Send Funds"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "card": {"title": "Cards", "path": "Request a Card \u2192 Card Requested \u2192 Card Assigned \u2192 Card Topped Up", "secondary": [{"name": "Clients that topped up a card", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a card", "denom": "Clicked Request a Card"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "approvals": {"title": "Approvals", "path": "Approval Workflows \u2192 Approval Process Set Up \u2192 Payment Approved & Sent", "secondary": [{"name": "Clients that set up approval workflow", "denom": "Funnel entrants"}], "tertiary": []}, "erp": {"title": "ERP", "path": "Connect ERP \u2192 ERP Connected \u2192 Transactions Synced", "secondary": [{"name": "Clients that synced transactions to ERP", "denom": "Funnel entrants"}], "tertiary": [{"name": "Connected to ERP", "denom": "Clicked Connect ERP"}]}, "hedge": {"title": "Hedge", "path": "Hedge \u2192 Hedge Page (Callback / Demo / Booked)", "secondary": [{"name": "Clients that requested a hedge callback", "denom": "Funnel entrants"}], "tertiary": []}};
-var NODE_TO_FLOW={"get_paid": "get_paid", "downloads": "get_paid", "3rd_party": "get_paid", "virtual_acct": "virtual_acct", "acct_req": "virtual_acct", "ops_rfi": "virtual_acct", "va_assigned": "virtual_acct", "send_funds": "send_funds", "trade_ov": "send_funds", "payment_created": "send_funds", "funded": "send_funds", "payment_exec": "send_funds", "card": "card", "cards_ov": "card", "card_req": "card", "card_assign": "card", "card_cvv": "card", "approvals": "approvals", "approval_set": "approvals", "pay_approved": "approvals", "erp": "erp", "erp_ov": "erp", "erp_conn": "erp", "txn_synced": "erp", "hedge": "hedge", "hedge_ov": "hedge", "hedge_page": "hedge", "acct_ov": "virtual_acct", "trade_page": "send_funds", "funds_credited": "get_paid"};
+var FLOW_METRICS={"get_paid": {"title": "Receive Money", "path": "Receive Money \u2192 Clicks on a Currency \u2192 3rd Party Transfers \u2192 Funds Received into Account", "secondary": [{"name": "Clients that received funds into account", "denom": "Funnel entrants"}], "tertiary": [{"name": "Clicked on currency but never received funds", "denom": "Clicked on a currency"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "convert_money": {"title": "Convert Money", "path": "Convert Money \u2192 Trade Booked", "secondary": [{"name": "Clients that booked a trade", "denom": "Funnel entrants"}], "tertiary": []}, "send_funds": {"title": "Send Funds", "path": "Send Funds \u2192 Payment Created \u2192 Account Funded \u2192 Payment Executed", "secondary": [{"name": "Clients that executed spot/independent payments", "denom": "Funnel entrants"}], "tertiary": [{"name": "Created a payment (spot/indep.)", "denom": "Clicked Send Funds"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "card": {"title": "Cards", "path": "Request a Card \u2192 Card Requested \u2192 Card Assigned \u2192 Card Topped Up", "secondary": [{"name": "Clients that topped up a card", "denom": "Funnel entrants"}], "tertiary": [{"name": "Requested a card", "denom": "Clicked Request a Card"}, {"name": "Avg. time in Intermediary state", "denom": ""}]}, "approvals": {"title": "Approvals", "path": "Approval Workflows \u2192 Approval Process Set Up \u2192 Payment Approved & Sent", "secondary": [{"name": "Clients that set up approval workflow", "denom": "Funnel entrants"}], "tertiary": []}, "erp": {"title": "ERP", "path": "Connect ERP \u2192 ERP Connected \u2192 Transactions Synced", "secondary": [{"name": "Clients that synced transactions to ERP", "denom": "Funnel entrants"}], "tertiary": [{"name": "Connected to ERP", "denom": "Clicked Connect ERP"}]}, "hedge": {"title": "Hedge", "path": "Hedge \u2192 Hedge Page (Callback / Demo / Booked)", "secondary": [{"name": "Clients that requested a hedge callback", "denom": "Funnel entrants"}], "tertiary": []}};
+var NODE_TO_FLOW={"get_paid": "get_paid", "downloads": "get_paid", "3rd_party": "get_paid", "funds_credited": "get_paid", "convert_money": "convert_money", "trade_booked": "convert_money", "send_funds": "send_funds", "payments_ov": "send_funds", "payment_created": "send_funds", "funded": "send_funds", "payment_exec": "send_funds", "card": "card", "cards_ov": "card", "card_req": "card", "card_assign": "card", "card_cvv": "card", "approvals": "approvals", "approval_set": "approvals", "pay_approved": "approvals", "erp": "erp", "erp_ov": "erp", "erp_conn": "erp", "txn_synced": "erp", "hedge": "hedge", "hedge_ov": "hedge", "hedge_page": "hedge", "acct_ov": "get_paid", "va_assigned": "get_paid"};
 
 function renderMetrics(flowId){
   var content=document.getElementById('metricsContent');
